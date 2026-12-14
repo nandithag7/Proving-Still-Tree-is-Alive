@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree Registration</title>
+<style>
+  :root { color-scheme: light; --green:#176b45; --pale:#eaf5ee; --ink:#17251d; --muted:#627168; --line:#dce7df; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#f4f7f4; color:var(--ink); }
+  header { background:linear-gradient(135deg,#145b3b,#278456); color:white; padding:28px 18px 34px; }
+  header .wrap, main { max-width:760px; margin:auto; }
+  .eyebrow { font-size:.78rem; letter-spacing:.09em; text-transform:uppercase; opacity:.85; font-weight:700; }
+  h1 { margin:7px 0 6px; font-size:clamp(1.7rem,6vw,2.35rem); }
+  header p { margin:0; opacity:.9; line-height:1.5; }
+  main { padding:18px 14px 42px; }
+  .notice { background:#fff8e6; border:1px solid #f0dfae; color:#71551b; padding:12px 14px; border-radius:12px; font-size:.9rem; line-height:1.45; margin-bottom:16px; }
+  .card { background:white; border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:16px; box-shadow:0 3px 14px #183b2410; }
+  h2 { margin:0 0 15px; font-size:1.18rem; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+  label { display:block; font-size:.9rem; font-weight:650; margin-bottom:6px; }
+  input,select { width:100%; padding:12px; border:1px solid #cbd9cf; border-radius:10px; font:inherit; color:var(--ink); background:white; min-height:46px; }
+  input:focus,select:focus { outline:3px solid #b9e3ca; border-color:var(--green); }
+  .field { min-width:0; }
+  .full { grid-column:1/-1; }
+  .hint { font-size:.78rem; color:var(--muted); margin-top:5px; }
+  button { border:0; border-radius:10px; padding:12px 16px; font:inherit; font-weight:700; cursor:pointer; }
+  .primary { background:var(--green); color:white; width:100%; margin-top:16px; min-height:48px; }
+  .secondary { background:var(--pale); color:var(--green); }
+  .success { display:none; padding:12px 14px; border-radius:10px; background:#e8f6ec; color:#145b3b; margin-top:14px; line-height:1.4; }
+  .records-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .records-head h2 { margin:0; }
+  .count { background:var(--pale); color:var(--green); border-radius:999px; padding:5px 10px; font-weight:750; font-size:.82rem; }
+  .record { border:1px solid var(--line); border-radius:12px; padding:13px; margin-top:10px; }
+  .record-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .record h3 { margin:0; font-size:1rem; }
+  .tag { font-size:.72rem; border-radius:999px; padding:4px 8px; background:#fff4d9; color:#795915; white-space:nowrap; }
+  .details { color:var(--muted); font-size:.88rem; line-height:1.55; margin:8px 0 10px; }
+  .record-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .empty { color:var(--muted); font-size:.92rem; padding:12px 0 3px; }
+  .small { font-size:.8rem; color:var(--muted); line-height:1.45; }
+  @media(max-width:520px) { .grid { grid-template-columns:1fr; } .full { grid-column:auto; } .card { padding:15px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Campus / planting project</div>
+    <h1>Tree Registration</h1>
+    <p>Register a tree, assign it a unique identity and keep its details saved.</p>
+  </div>
+</header>
+<main>
+  <div class="notice"><strong>Demo data:</strong> The two starter records are simulated sample values for demonstration. Replace them with real planting-site information when available.</div>
+
+  <section class="card" aria-labelledby="form-title">
+    <h2 id="form-title">Register a tree</h2>
+    <form id="treeForm">
+      <div class="grid">
+        <div class="field">
+          <label for="treeId">Tree ID</label>
+          <input id="treeId" name="treeId" readonly>
+          <div class="hint">Generated automatically to avoid duplicate IDs.</div>
+        </div>
+        <div class="field">
+          <label for="species">Species</label>
+          <input id="species" name="species" placeholder="e.g. Neem" required maxlength="60">
+        </div>
+        <div class="field full">
+          <label for="location">Planting location</label>
+          <input id="location" name="location" placeholder="e.g. College garden" required maxlength="100">
+        </div>
+        <div class="field full">
+          <label for="health">Initial health</label>
+          <select id="health" name="health" required>
+            <option value="">Choose health status</option>
+            <option>Good</option><option>Average</option><option>Poor</option>
+          </select>
+        </div>
+      </div>
+      <button class="primary" type="submit">Save tree record</button>
+      <div class="success" id="success" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="records-title">
+    <div class="records-head">
+      <h2 id="records-title">Saved tree records</h2>
+      <span class="count" id="count">0 records</span>
+    </div>
+    <div id="records"></div>
+    <p class="small">Records are stored in this browser on this device using local storage. They remain after closing or reopening this page, as long as browser data is not cleared.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const KEY = "tree-registration-records-v1";
+  const starter = [
+    { id:"T001", species:"Neem", location:"College campus (simulated)", health:"Good", simulated:true, createdAt:new Date().toISOString() },
+    { id:"T002", species:"Mango", location:"Garden area (simulated)", health:"Average", simulated:true, createdAt:new Date().toISOString() }
+  ];
+  let records;
+  try {
+    const saved = localStorage.getItem(KEY);
+    records = saved ? JSON.parse(saved) : starter;
+    if (!Array.isArray(records)) records = starter;
+  } catch (_) { records = starter; }
+
+  const form = document.getElementById("treeForm");
+  const idInput = document.getElementById("treeId");
+  const success = document.getElementById("success");
+  const recordsBox = document.getElementById("records");
+  const count = document.getElementById("count");
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(records)); }
+    catch (_) { alert("Could not save records. Please check browser storage settings."); }
+  }
+  function nextId() {
+    let n = 1;
+    const used = new Set(records.map(r => r.id));
+    while (used.has("T" + String(n).padStart(3,"0"))) n++;
+    return "T" + String(n).padStart(3,"0");
+  }
+  function prepareForm() { idInput.value = nextId(); }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+  function render() {
+    count.textContent = records.length + (records.length === 1 ? " record" : " records");
+    if (!records.length) {
+      recordsBox.innerHTML = '<p class="empty">No tree records saved yet. Use the form above to add one.</p>';
+      return;
+    }
+    recordsBox.innerHTML = records.map(r => `
+      <article class="record">
+        <div class="record-top">
+          <h3>${escapeHtml(r.species)} <span class="small">(${escapeHtml(r.id)})</span></h3>
+          ${r.simulated ? '<span class="tag">Simulated sample</span>' : ''}
+        </div>
+        <p class="details"><strong>Location:</strong> ${escapeHtml(r.location)}<br><strong>Initial health:</strong> ${escapeHtml(r.health)}</p>
+        <div class="record-actions">
+          <button class="secondary" type="button" data-open="${escapeHtml(r.id)}">Open record</button>
+        </div>
+        <div class="small" id="detail-${escapeHtml(r.id)}" hidden>Record ID: ${escapeHtml(r.id)} · Species: ${escapeHtml(r.species)} · Location: ${escapeHtml(r.location)} · Initial health: ${escapeHtml(r.health)}</div>
+      </article>`).join("");
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const species = document.getElementById("species").value.trim();
+    const location = document.getElementById("location").value.trim();
+    const health = document.getElementById("health").value;
+    if (!species || !location || !health) return;
+    const id = nextId();
+    records.unshift({ id, species, location, health, simulated:false, createdAt:new Date().toISOString() });
+    persist();
+    render();
+    success.textContent = `Success! ${species} was saved with Tree ID ${id}. You can open it in Saved tree records below.`;
+    success.style.display = "block";
+    form.reset();
+    prepareForm();
+  });
+
+  recordsBox.addEventListener("click", event => {
+    const button = event.target.closest("[data-open]");
+    if (!button) return;
+    const detail = document.getElementById("detail-" + button.dataset.open);
+    if (!detail) return;
+    detail.hidden = !detail.hidden;
+    button.textContent = detail.hidden ? "Open record" : "Hide details";
+  });
+
+  persist();
+  prepareForm();
+  render();
+})();
+</script>
+</body>
+</html>
